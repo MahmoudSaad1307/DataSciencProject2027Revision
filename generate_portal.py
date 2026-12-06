@@ -2027,8 +2027,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .lang-tag-en { background: var(--cyan-soft); color: var(--cyan); }
     .lang-tag-ar { background: var(--emerald-soft); color: var(--emerald); margin-left: 6px; }
 
-    body.mode-en .ar-block { display: none; }
-    body.mode-ar .en-block { display: none; }
+    body.mode-en .ar-block,
+    body.mode-en .ar-title,
+    body.mode-en .q-prompt-ar { display: none; }
+    body.mode-ar .en-block,
+    body.mode-ar .en-title,
+    body.mode-ar .q-prompt-en { display: none; }
+    body.mode-ar .q-prompt-ar { border-top: none; padding-top: 0; }
+    .ar-title {
+      direction: rtl;
+      text-align: right;
+      unicode-bidi: plaintext;
+      font-family: var(--ar);
+      background: rgba(16, 185, 129, 0.07);
+      border-right: 3px solid var(--emerald);
+      padding: 6px 10px;
+      border-radius: 10px 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      margin: 4px 0 0;
+      color: #e6f4ef;
+    }
+    body.mode-ar .ar-title {
+      font-size: 18px;
+      padding: 6px 12px;
+      margin: 8px 0 2px;
+      color: #f8fafc;
+    }
 
     /* Formulas & Code */
     .formula-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin: 12px 0; }
@@ -2232,7 +2257,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
   </style>
 </head>
-<body>
+<body class="mode-ar">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -2252,9 +2277,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
 
         <div class="seg-group" title="Language Display Mode">
-          <button class="seg-btn active" data-lang-mode="both">EN + عربي</button>
+          <button class="seg-btn active" data-lang-mode="ar">عربي Mixed</button>
+          <button class="seg-btn" data-lang-mode="both">EN + عربي</button>
           <button class="seg-btn" data-lang-mode="en">EN Only</button>
-          <button class="seg-btn" data-lang-mode="ar">عربي Mixed</button>
         </div>
 
         <div class="readiness-pill" id="jumpReadiness" title="Click to view Readiness Tracker">
@@ -2304,7 +2329,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     const STORAGE_KEY = "brisc2025_oral_defense_state_v1";
     const defaultState = {
-      langMode: "both",
+      langMode: "ar",
+      langDefaultMigrated: true,
       activeTab: "overview",
       activeLab: "all",
       defenseCat: "All",
@@ -2321,7 +2347,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let state = (() => {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        if (!parsed.langDefaultMigrated) {
+          parsed.langMode = "ar";
+          parsed.langDefaultMigrated = true;
+        }
+        return { ...defaultState, ...parsed };
       } catch {
         return { ...defaultState };
       }
@@ -2549,8 +2581,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div>
               <span class="badge badge-cyan">${escHtml(lab.num)}</span>
               <span class="badge">${escHtml(lab.source)}</span>
-              <h2 style="margin:8px 0 2px;font-size:18px">${escHtml(lab.title_en)}</h2>
-              <div class="ar-block" style="padding:6px 10px;margin:4px 0 0;font-size:14px">${escHtml(lab.title_ar)}</div>
+              <h2 class="en-title" style="margin:8px 0 2px;font-size:18px">${escHtml(lab.title_en)}</h2>
+              <h2 class="ar-title">${escHtml(lab.title_ar)}</h2>
             </div>
             <button class="btn ${checked?'btn-emerald':''}" onclick="toggleLabReviewed('${lab.id}')">
               ${checked ? "✓ Lab Reviewed" : "Mark Lab Reviewed"}
@@ -2612,8 +2644,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             }).join("")}
           </div>
           <div class="mcq-exp ${answered ? 'show' : ''}">
-            <div><strong>${chosen === m.ans ? "✅ Correct!" : "❌ Check Explanation:"}</strong> ${escHtml(m.exp_en)}</div>
-            <div class="ar-block" style="margin-top:6px;padding:6px 10px;font-size:13.5px">${escHtml(m.exp_ar)}</div>
+            <div class="en-block" style="margin:0;padding:0;background:none;border:none;font-size:13px"><strong>${chosen === m.ans ? "✅ Correct!" : "❌ Check Explanation:"}</strong> ${escHtml(m.exp_en)}</div>
+            <div class="ar-block" style="margin-top:6px;padding:6px 10px;font-size:13.5px"><strong>${chosen === m.ans ? "✅ صح!" : "❌ راجع التفسير:"}</strong> ${escHtml(m.exp_ar)}</div>
           </div>
         </div>
       `;
@@ -2635,8 +2667,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                   <div>
                     <span class="badge badge-violet">${escHtml(p.step)}</span>
                     ${p.files.map(f => `<span class="badge"><code>${escHtml(f)}</code></span>`).join(" ")}
-                    <h2 style="margin:8px 0 2px;font-size:18px">${escHtml(p.title_en)}</h2>
-                    <div class="ar-block" style="padding:6px 10px;margin:4px 0 0;font-size:14px">${escHtml(p.title_ar)}</div>
+                    <h2 class="en-title" style="margin:8px 0 2px;font-size:18px">${escHtml(p.title_en)}</h2>
+                    <h2 class="ar-title">${escHtml(p.title_ar)}</h2>
                   </div>
                   <button class="btn ${done?'btn-emerald':''}" onclick="togglePartMastered('${p.id}')">
                     ${done ? "✓ Part Mastered" : "Mark Mastered"}
@@ -3177,7 +3209,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     window.openFigModal = (fi) => {
       const fig = PORTAL_DATA.figures[fi];
       document.getElementById("modalImg").src = fig.data_uri;
-      document.getElementById("modalCap").textContent = `${fig.filename} — ${fig.caption_en}`;
+      const cap = state.langMode === "ar" ? fig.caption_ar : state.langMode === "en" ? fig.caption_en : `${fig.caption_en} | ${fig.caption_ar}`;
+      document.getElementById("modalCap").textContent = `${fig.filename} — ${cap}`;
       document.getElementById("imgModal").classList.add("open");
     };
     window.exportProgress = () => {
